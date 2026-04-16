@@ -1,0 +1,14 @@
+[Unit]
+Description=Agent-First Web verifier
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/agentfirst-checker
+ExecStart=/opt/agentfirst-checker/venv/bin/gunicorn -b 127.0.0.1:7431 -w 2 --access-logfile - --error-logfile - app:app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
