@@ -327,6 +327,7 @@ def home():
     html = """<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <title>Agent-First Web Check</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -397,6 +398,40 @@ async function check(e){
     out.textContent = 'Error: ' + err;
   }
 }
+</script>
+<script>
+// The proxy can mount Flask's / at /checker. Never track a supplied URL.
+window.addEventListener('load', () => {
+  if (location.origin !== 'https://agentfirst.ideaflow.app' ||
+      !['/', '/checker', '/checker/'].includes(location.pathname) ||
+      location.search || location.hash || window.top !== window) return;
+
+  const dnt = [navigator.doNotTrack, navigator.msDoNotTrack, window.doNotTrack];
+  if (navigator.globalPrivacyControl || dnt.some(v => [1, '1', 'yes'].includes(v))) return;
+  try {
+    if (localStorage.getItem('umami.disabled')) return;
+  } catch {
+    return; // Cannot verify the opt-out.
+  }
+
+  // Include pending scripts inserted by other bootstraps, before globals exist.
+  const src = 'https://analytics.ideaflow.app/ideaflow.js';
+  if (window.ideaflow || window.umami) return;
+  for (const script of document.scripts) {
+    if (script.hasAttribute('data-website-id')) return;
+    const url = script.src.split(/[?#]/, 1)[0];
+    if (url === src || url === 'https://analytics.ideaflow.app/if.js') return;
+  }
+
+  const loader = document.createElement('script');
+  loader.async = true;
+  loader.src = src;
+  loader.referrerPolicy = 'no-referrer';
+  loader.setAttribute('data-product', 'agentfirst');
+  loader.setAttribute('data-respect-dnt', 'true');
+  loader.setAttribute('data-privacy', 'strict');
+  document.head.appendChild(loader);
+}, {once: true});
 </script>
 </body></html>"""
     return Response(html, mimetype="text/html")
