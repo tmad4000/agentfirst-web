@@ -32,6 +32,27 @@ python3 -m venv venv
 
 Or just `./venv/bin/python app.py` — Flask dev server.
 
+## Public checker analytics
+
+Only the HTML form loads Ideaflow analytics, after window load on the exact
+HTTPS origin `agentfirst.ideaflow.app`. The browser checks the public mount
+(`/checker`, `/checker/` or Flask's own `/`), skips queries, fragments and
+embeds, and honors DNT, Global Privacy Control and `umami.disabled`. Strict
+mode records an anonymous pageview with a fixed `/` URL and `agentfirst`
+title. No check submissions, results or identities are tracked.
+
+Run `node checker/analytics.test.mjs` from the repository root with Node 22
+and the checker dependencies available to `python3`. Tests use Flask's test
+client and a simulated browser with no network access.
+
+Before release, confirm that the public proxy serves this form at `/checker`.
+The separate landing and spec page renderers are absent from this repository.
+Verify any proxy consent rules and CSP for the inline bootstrap and the exact
+`https://analytics.ideaflow.app` script and connection origin. Check for existing
+injected trackers. Verify the reviewed strict wrapper is live and its 300-second
+cache window has elapsed before enabling the checker change. Older wrappers
+ignore the strict privacy attribute.
+
 ## Deploy
 
 `agentfirst-checker.service` is the systemd unit used in production.
